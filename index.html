@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Happy Birthday Linh 💖</title>
+<meta property="og:title" content="Happy Birthday Linh 💖" />
+<meta property="og:description" content="Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày..." />
+<meta property="og:image" content="assets/preview.jpg" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#3a0a1a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 29C6 22 2 16.500 2 11a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 5.500-4 11-14 18z' fill='%23ff2f6e'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Pacifico&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#1a0508}
+body{height:100vh;height:100dvh;overflow:hidden;touch-action:none;
+  background:radial-gradient(circle at 50% 30%,#3a0a1a 0%,#1a0508 70%);
+  font-family:'Dancing Script',cursive;font-weight:700;color:#fff0f5;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#bg{z-index:1}
+#gl{z-index:2}
+#fx{z-index:4;pointer-events:none}
+header{position:fixed;z-index:3;left:0;right:0;top:0;text-align:center;pointer-events:none;
+  padding:calc(env(safe-area-inset-top) + clamp(14px,3.5dvh,36px)) 20px 0}
+h1{font-family:'Pacifico',cursive;font-weight:400;font-size:clamp(2.5rem,min(11vw,10dvh),5.2rem);line-height:1.45;
+  background:linear-gradient(90deg,#ff6ec4,#ff3366,#ffd36e);-webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;display:inline-block;padding:0 .3em .35em;margin-bottom:-.3em;
+  filter:drop-shadow(0 0 16px rgba(255,51,102,.45));animation:rise 1.2s ease-out both}
+.sub{font-size:clamp(1.2rem,min(5.6vw,4dvh),2.1rem);color:#ffb3c1;text-shadow:0 2px 10px #1a0508;animation:rise 1.2s .4s ease-out both}
+.wish{font-size:clamp(1.05rem,min(4.8vw,3.2dvh),1.6rem);line-height:1.55;max-width:30em;margin:.5em auto 0;
+  text-wrap:balance;text-shadow:0 0 8px #1a0508,0 0 4px #1a0508;animation:fade 3.5s 1.3s ease-in both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes fade{from{opacity:0}}
+/* điện thoại xoay ngang: chữ bên trái, bó hoa bên phải */
+@media (orientation:landscape) and (max-height:560px){
+  header{right:auto;width:48%;top:50%;transform:translateY(-50%);padding:0 16px}
+}
+#hint{position:fixed;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:center;
+  font-size:1.1rem;color:#ffb3c1;text-shadow:0 0 6px #1a0508;pointer-events:none}
+@media (prefers-reduced-motion:reduce){h1,.sub,.wish{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="gl"></canvas>
+<header>
+  <h1>Happy Birthday</h1>
+  <p class="sub">💖 Gửi đến Linh - Đinh Hà Linh 💖</p>
+  <p class="wish">Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày, chúc Linh sẽ luôn tìm thấy được nhiều niềm vui trong cuộc sống</p>
+</header>
+<canvas id="fx"></canvas>
+<p id="hint" hidden>Chạm vào màn hình để nghe nhạc 🎵</p>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const mobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+const COLORS = ['#f24c8c', '#e63950', '#ffb3c1', '#fff0f5'];
+
+const bg = $('#bg'), fx = $('#fx'), bctx = bg.getContext('2d'), fctx = fx.getContext('2d');
+let W = innerWidth, H = innerHeight;
+
+/* ---------- Âm thanh ---------- */
+let actx;
+function pop() {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.setValueAtTime(720, t);
+    o.frequency.exponentialRampToValueAtTime(180, t + .12);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.35, t + .008);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .15);
+    o.connect(g).connect(actx.destination);
+    o.start(t); o.stop(t + .16);
+  } catch (e) { /* không có Web Audio thì bỏ qua */ }
+}
+
+/* Nhạc nền: phát ngay khi mở; nếu trình duyệt chặn thì phát ở lần chạm đầu tiên */
+const VOLUME = .8;                     // âm lượng 0 → 1 (iPhone bỏ qua số này; file nhạc đã được giảm sẵn)
+const music = new Audio('assets/music.mp3'), hint = $('#hint');
+music.loop = true; music.preload = 'auto';
+let fading;
+function playMusic() {
+  if (!music.paused) return;
+  music.volume = 0;
+  music.play().then(() => {
+    hint.hidden = true;
+    clearInterval(fading);             // to dần trong 3 giây cho khỏi giật mình
+    fading = setInterval(() => {
+      music.volume = Math.min(VOLUME, music.volume + VOLUME / 30);
+      if (music.volume >= VOLUME) clearInterval(fading);
+    }, 100);
+  }).catch(e => {
+    if (e.name === 'NotAllowedError') hint.hidden = false;
+    else { hint.hidden = true; console.warn('Không phát được assets/music.mp3', e); }
+  });
+}
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, playMusic);
+document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : playMusic());
+playMusic();
+
+/* ---------- Canvas 2D: hoa rơi, bướm, tim nhỏ, pháo hoa ---------- */
+function newPetal(anywhere) {
+  return { x: rand(0, W), y: anywhere ? rand(-20, H) : rand(-80, -20), s: rand(6, 13), vy: rand(28, 70),
+    sway: rand(12, 45), freq: rand(.6, 1.6), ph: rand(0, TAU), rot: rand(0, TAU), vr: rand(-1.6, 1.6),
+    c: pick(COLORS), a: rand(.55, .95) };
+}
+const petals = Array.from({ length: mobile ? 35 : 90 }, () => newPetal(true));
+const butterflies = Array.from({ length: mobile ? 4 : 7 }, (_, i) => ({
+  cx: rand(.1, .9), cy: rand(.15, .85), rx: rand(.08, .25), ry: rand(.05, .16),
+  sp: rand(.18, .42) * (i % 2 ? 1 : -1), ph: rand(0, TAU), s: rand(9, 15),
+  c: ['#ff6ec4', '#e63950', '#fff0f5', '#f24c8c'][i % 4]
+}));
+const sparks = [], hearts = [];
+
+function drawPetal(c, p) {
+  const s = p.s;
+  c.beginPath();
+  c.moveTo(0, s);
+  c.bezierCurveTo(-s * 1.1, s * .2, -s * .8, -s, -s * .2, -s * .85);
+  c.quadraticCurveTo(0, -s * .55, s * .2, -s * .85);
+  c.bezierCurveTo(s * .8, -s, s * 1.1, s * .2, 0, s);
+  c.fillStyle = p.c; c.fill();
+}
+function heartPath(c, s) {
+  c.beginPath();
+  c.moveTo(0, s * .9);
+  c.bezierCurveTo(-s * 1.5, -s * .1, -s * .8, -s * 1.3, 0, -s * .45);
+  c.bezierCurveTo(s * .8, -s * 1.3, s * 1.5, -s * .1, 0, s * .9);
+}
+function drawBackground(t, dt) {
+  bctx.clearRect(0, 0, W, H);
+  petals.forEach((p, i) => {
+    p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.y > H + 30) petals[i] = newPetal(false);
+    bctx.save();
+    bctx.translate(p.x + Math.sin(t * p.freq + p.ph) * p.sway, p.y);
+    bctx.rotate(p.rot);
+    bctx.scale(Math.cos(t * p.freq * 2 + p.ph) * .35 + .65, 1);
+    bctx.globalAlpha = p.a;
+    drawPetal(bctx, p);
+    bctx.restore();
+  });
+  for (const b of butterflies) {
+    const a = t * b.sp + b.ph;
+    const x = (b.cx + Math.cos(a) * b.rx) * W, y = (b.cy + Math.sin(a * 2) * b.ry) * H;
+    const dx = -Math.sin(a) * b.rx * W * b.sp, dy = 2 * Math.cos(a * 2) * b.ry * H * b.sp;
+    const flap = .25 + .75 * Math.abs(Math.sin(t * 9 + b.ph)), s = b.s;
+    bctx.save();
+    bctx.translate(x, y); bctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+    bctx.fillStyle = b.c; bctx.globalAlpha = .85;
+    for (const side of [-1, 1]) {
+      bctx.save(); bctx.scale(side * flap, 1);
+      bctx.beginPath(); bctx.ellipse(s * .75, -s * .35, s * .85, s * .55, -.45, 0, TAU); bctx.fill();
+      bctx.beginPath(); bctx.ellipse(s * .55, s * .45, s * .55, s * .38, .55, 0, TAU); bctx.fill();
+      bctx.restore();
+    }
+    bctx.fillStyle = '#ffb3c1'; bctx.globalAlpha = 1;
+    bctx.beginPath(); bctx.ellipse(0, 0, s * .12, s * .7, 0, 0, TAU); bctx.fill();
+    bctx.restore();
+  }
+}
+function smallHeart(x, y) {
+  hearts.push({ x, y, s: rand(10, 16), vy: rand(90, 140), ph: rand(0, TAU), life: 1, c: pick(['#ff2f6e', '#f24c8c', '#e63950', '#ffb3c1']) });
+  if (hearts.length > 60) hearts.shift();
+}
+function firework(x, y) {
+  for (let ring = 0; ring < 3; ring++) {
+    const ox = x + (ring ? rand(-90, 90) : 0), oy = y + (ring ? rand(-80, 40) : 0);
+    const color = pick(['#ff2f6e', '#ff6ec4', '#ffd36e', '#fff0f5', '#e63950']);
+    const n = mobile ? 40 : 70;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rand(-.1, .1), v = rand(70, 260);
+      sparks.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: rand(.55, 1), c: color });
+    }
+  }
+  if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+}
+function drawFx(t, dt) {
+  fctx.clearRect(0, 0, W, H);
+  fctx.globalCompositeOperation = 'lighter';
+  fctx.lineCap = 'round'; fctx.lineWidth = 2.4;
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.life -= p.decay * dt;
+    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    p.vx *= Math.pow(.25, dt); p.vy = p.vy * Math.pow(.25, dt) + 90 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    fctx.globalAlpha = p.life; fctx.strokeStyle = p.c;
+    fctx.beginPath(); fctx.moveTo(p.x, p.y); fctx.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); fctx.stroke();
+  }
+  fctx.globalCompositeOperation = 'source-over';
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i];
+    h.life -= .45 * dt;
+    if (h.life <= 0) { hearts.splice(i, 1); continue; }
+    h.y -= h.vy * dt;
+    fctx.save();
+    fctx.translate(h.x + Math.sin(t * 3 + h.ph) * 14 * (1 - h.life), h.y);
+    fctx.globalAlpha = Math.min(1, h.life * 1.6); fctx.fillStyle = h.c;
+    heartPath(fctx, h.s); fctx.fill();
+    fctx.restore();
+  }
+}
+
+/* ---------- WebGL (nếu Three.js hoặc WebGL lỗi, phần 2D vẫn chạy) ---------- */
+let scene3d = null;
+async function init3D() {
+  const canvas = $('#gl');
+  try {
+    const THREE = await import('three');
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: 'high-performance' });
+    if (!renderer.getContext()) throw new Error('no WebGL');
+    scene3d = build(THREE, renderer);
+    scene3d.resize();
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); canvas.style.display = 'none'; });
+    canvas.addEventListener('webglcontextrestored', () => { canvas.style.display = ''; });
+  } catch (e) {
+    console.warn('Tắt phần 3D:', e);
+    canvas.style.display = 'none';
+  }
+}
+
+function build(THREE, renderer) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, W / H, .1, 200);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+  function sprite(draw) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); g.translate(32, 32); draw(g);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const dot = sprite(g => {
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+    r.addColorStop(0, '#fff'); r.addColorStop(.5, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(-32, -32, 64, 64);
+  });
+  const heartTex = sprite(g => { g.fillStyle = '#fff'; heartPath(g, 24); g.fill(); });
+
+  /* Bó hoa: hoa hồng + hoa ly, giấy gói hồng, nơ trắng */
+  const total = mobile ? 40000 : 120000;
+  const pos = [], col = [], tmp = new THREE.Color();
+  const add = (p, hex, shade = 1) => {
+    pos.push(p.x, p.y, p.z); tmp.set(hex).multiplyScalar(shade); col.push(tmp.r, tmp.g, tmp.b);
+  };
+  const up = V(0, 1, 0), C = V(0, .15, 0);
+
+  // hệ trục riêng của một bông, hướng ra ngoài vòm
+  function frameOf(n) {
+    const center = n.clone().multiply(V(2.05, 1.85, 2.05)).add(C);
+    const face = n.clone().add(V(0, .2, 0)).normalize();
+    const a = new THREE.Vector3().crossVectors(face, Math.abs(face.y) > .95 ? V(1, 0, 0) : up).normalize();
+    const b = new THREE.Vector3().crossVectors(face, a);
+    return (x, y, z) => center.clone().addScaledVector(a, x).addScaledVector(b, y).addScaledVector(face, z);
+  }
+
+  const ROSES = [
+    { base: '#a82a52', mid: '#e4688a', rim: '#ffd3df' },   // hồng phấn
+    { base: '#a8762c', mid: '#e8cd7e', rim: '#fff6d2' },   // vàng kem
+    { base: '#8e1230', mid: '#d93a55', rim: '#ff9fb0' },   // đỏ hồng
+  ];
+  function rose(at, pal, R, count) {
+    const LAYERS = [3, 3, 4, 5, 5];
+    const petals = [];
+    LAYERS.forEach((n, l) => { for (let k = 0; k < n; k++) petals.push({ l: l / 4, th: k / n * TAU + l * 1.1 }); });
+    for (let i = 0; i < count; i++) {
+      const q = petals[i % petals.length], rim = Math.random() < .2;
+      const v = rand(-1, 1), top = 1 - .28 * v * v, u = rim ? top : Math.random() * top;
+      const span = TAU / LAYERS[Math.round(q.l * 4)] * 1.3, th = q.th + v * span / 2;
+      const r = R * ((.14 + .86 * q.l) * Math.sin(u * Math.PI / 2) + .16 * q.l * u ** 5);
+      const z = R * (.62 - .42 * q.l) * u + R * .12 * (1 - q.l) - .05 * v * v;
+      const hex = rim ? pal.rim : u < .55 ? pal.base : pal.mid;
+      add(at(Math.cos(th) * r, Math.sin(th) * r, z), hex, rim ? 1 : .78 + u * .25 + v * .07);
+    }
+  }
+  function lily(at, R, count) {
+    const twist = rand(0, TAU);
+    for (let i = 0; i < count; i++) {
+      if (i % 11 === 0) {                                  // nhị: cuống vàng, đầu cam
+        const k = (i / 11 | 0) % 6, ang = twist + k / 6 * TAU + .5, tip = Math.random() < .5;
+        const t = tip ? 1 : Math.random(), r = t * R * .42, j = tip ? .055 : .012;
+        add(at(Math.cos(ang) * r + rand(-j, j), Math.sin(ang) * r + rand(-j, j), .1 + Math.sin(t * 1.9) * R * .55),
+          tip ? '#ff8a1e' : '#ffe27a');
+        continue;
+      }
+      const k = i % 6, ang = twist + k / 6 * TAU, edge = Math.random() < .2;
+      const u = rand(.04, 1), v = edge ? (Math.random() < .5 ? -1 : 1) : rand(-1, 1);
+      const side = v * Math.sin(Math.PI * u ** .75) * R * (k % 2 ? .23 : .31);
+      const len = u * R * 1.18;
+      const z = R * (.55 * Math.sin(u * 2.2) - .12) + Math.abs(v) * .07 + (k % 2) * .03;
+      let hex = edge || Math.abs(v) > .72 ? '#fff0f5' : Math.abs(v) < .1 ? '#c91f63' : '#f5539a';
+      if (u < .25) hex = '#ffd54a';
+      else if (!edge && u < .65 && Math.random() < .07) hex = '#8c0f3c';   // đốm
+      add(at(Math.cos(ang) * len - Math.sin(ang) * side, Math.sin(ang) * len + Math.cos(ang) * side, z),
+        hex, .85 + u * .15);
+    }
+  }
+
+  // xếp hoa thành vòm: 1 bông đỉnh, vòng giữa 6, vòng ngoài 9
+  const spots = [V(0, 1, 0)];
+  for (const [n, tilt, offset] of [[6, .68, .5], [9, 1.25, .1]])
+    for (let k = 0; k < n; k++) {
+      const th = k / n * TAU + offset;
+      spots.push(V(Math.cos(th) * Math.sin(tilt), Math.cos(tilt), Math.sin(th) * Math.sin(tilt)));
+    }
+  const KINDS = [3, 0, 3, 1, 3, 0, 3, 0, 1, 3, 2, 1, 3, 0, 2, 1];   // 3 = hoa ly
+  const perFlower = total * .53 / spots.length | 0;
+  spots.forEach((n, i) => {
+    const at = frameOf(n);
+    if (KINDS[i] === 3) lily(at, .82, perFlower);
+    else rose(at, ROSES[KINDS[i]], .74, perFlower);
+  });
+
+  // lá xanh lấp khe giữa các bông
+  for (let i = 0; i < total * .08; i++) {
+    const ny = rand(.12, 1), nr = Math.sqrt(1 - ny * ny), th = rand(0, TAU), k = rand(.6, .9);
+    add(V(Math.cos(th) * nr * 2.1 * k, C.y + ny * 1.85 * k, Math.sin(th) * nr * 2.1 * k),
+      pick(['#1f6b35', '#2f8a46', '#4aa85c']), rand(.55, 1));
+  }
+
+  // giấy gói: phễu loe lên trên, chân xoè
+  const WAIST = -2.15;
+  const paper = (th, h) => {                               // h: 0 = eo, 1 = miệng
+    const rimY = .42 + .26 * Math.sin(th * 3 + 1) - .32 * Math.max(0, Math.sin(th));
+    const r = (.44 + 2.22 * h ** .92) * (1 + .035 * Math.sin(th * 13) * h);
+    return V(Math.cos(th) * r, WAIST + (rimY - WAIST) * h, Math.sin(th) * r);
+  };
+  const skirt = (th, h) => {                               // h: 0 = eo, 1 = đáy
+    const r = (.44 + .85 * h) * (1 + .09 * Math.sin(th * 9) * h);
+    return V(Math.cos(th) * r, WAIST - h * (1.35 + .12 * Math.sin(th * 5)), Math.sin(th) * r);
+  };
+  const shadeOf = th => .86 + .12 * Math.cos(th - 2.2) + .09 * Math.sin(th * 13);
+  for (let i = 0; i < total * .29; i++) {
+    const th = rand(0, TAU), h = Math.sqrt(Math.random() * .98 + .02), rim = i % 14 === 0;
+    add(paper(th, rim ? pick([1, .955]) : h), rim ? '#ffdbe8' : '#e8719f', rim ? 1 : shadeOf(th));
+  }
+  for (let i = 0; i < total * .07; i++) {
+    const th = rand(0, TAU), rim = i % 10 === 0, h = rim ? 1 : Math.random();
+    add(skirt(th, h), rim ? '#ffc4d9' : '#d95c8b', rim ? 1 : shadeOf(th));
+  }
+
+  // ruy băng + nơ ở mặt trước
+  const ribbon = total * .03 | 0;
+  for (let i = 0; i < ribbon; i++) {
+    const t = Math.random(), w = rand(-1, 1), part = i % 5;
+    if (part < 2) {                                        // đai quanh eo
+      const th = t * TAU;
+      add(V(Math.cos(th) * .52, WAIST + w * .14, Math.sin(th) * .52), '#fff6f0', .93 + w * .07);
+    } else if (part < 4) {                                 // hai vòng nơ
+      const d = part === 2 ? -1 : 1, a = t * TAU, x = (1 - Math.cos(a)) * .36;
+      add(V(d * x, WAIST + Math.sin(a) * .22 * (x + .2) + x * .28 + w * .07, .6 + x * .1), '#fff6f0', .9 + w * .1);
+    } else {                                               // hai dải buông
+      const d = i % 2 ? -1 : 1;
+      add(V(d * (t * .55 + w * .09), WAIST - t * 1.25, .62 + t * .8), '#ffe9ee', .88 + w * .1);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  // điểm đặc (không cộng sáng) để màu hoa và giấy gói rõ như thật
+  const disc = sprite(g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); });
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: mobile ? .17 : .11, map: disc, vertexColors: true, alphaTest: .5, sizeAttenuation: true }));
+  const bouquetGroup = new THREE.Group();
+  bouquetGroup.add(points);
+  scene.add(bouquetGroup);
+
+  /* Bướm phát sáng đậu bên bó hoa */
+  const butterfly = new THREE.Group(), wings = [];
+  for (const d of [-1, 1]) {
+    const w = [], n = mobile ? 500 : 1400;
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), r = Math.sqrt(Math.random()), low = i % 5 < 2;
+      const x = (low ? .28 : .4) + Math.cos(a) * r * (low ? .26 : .4);
+      const y = (low ? -.25 : .18) + Math.sin(a) * r * (low ? .22 : .3) + Math.cos(a) * r * (low ? -.08 : .14);
+      w.push(d * x, y, rand(-.02, .02));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(w, 3));
+    const wing = new THREE.Points(g, new THREE.PointsMaterial({ size: .09, map: dot, color: '#ff8cc8',
+      transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    wings.push(wing); butterfly.add(wing);
+  }
+  butterfly.rotation.z = -.25;
+  scene.add(butterfly);
+
+  /* Tim 3D */
+  const s = new THREE.Shape();
+  s.moveTo(0, -1);
+  s.bezierCurveTo(-.25, -.72, -1.25, -.2, -1.25, .38);
+  s.bezierCurveTo(-1.25, 1.12, -.3, 1.22, 0, .58);
+  s.bezierCurveTo(.3, 1.22, 1.25, 1.12, 1.25, .38);
+  s.bezierCurveTo(1.25, -.2, .25, -.72, 0, -1);
+  const heartGeo = new THREE.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelThickness: .2, bevelSize: .14, bevelSegments: 5, curveSegments: 28 });
+  heartGeo.center();
+  const heart = new THREE.Mesh(heartGeo, new THREE.MeshStandardMaterial({
+    color: '#ff2f6e', emissive: '#ff1050', emissiveIntensity: .35, roughness: .35, metalness: .1 }));
+  const HY = 3.95;
+  heart.position.y = HY;
+  scene.add(heart);
+
+  scene.add(new THREE.AmbientLight('#ffdbe6', .7));
+  for (const [c, i, p] of [['#ff5c93', 1.8, V(-4, 5, 5)], ['#fff0f5', 1.4, V(4, 3, 4)]]) {
+    const l = new THREE.PointLight(c, i, 0, 0); l.position.copy(p); scene.add(l);
+  }
+
+  /* Tim nhỏ bay lên quanh tim 3D */
+  const N = mobile ? 80 : 200, hp = new Float32Array(N * 3);
+  const seeds = Array.from({ length: N }, () => ({ a: rand(0, TAU), r: rand(.6, 2.1), o: Math.random(), sp: rand(.08, .2) }));
+  const hgeo = new THREE.BufferGeometry();
+  hgeo.setAttribute('position', new THREE.BufferAttribute(hp, 3));
+  const floaters = new THREE.Points(hgeo, new THREE.PointsMaterial({
+    size: .16, map: heartTex, color: '#ff6ec4', transparent: true, opacity: .75,
+    sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  floaters.frustumCulled = false;
+  scene.add(floaters);
+
+  // đặt khung cảnh vừa khít phần màn hình không bị chữ che
+  function resize() {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(W, H, false);
+    const box = $('header').getBoundingClientRect();
+    const side = box.right < W * .7;            // bố cục ngang
+    const left = side ? box.right : 0, top = side ? 8 : Math.min(box.bottom, H * .55);
+    const aw = W - left, ah = H - top - 12;
+    const yMin = -4.25, yMax = 5.1, width = 6.6;
+    const upp = Math.max((yMax - yMin) / ah, width / aw);   // đơn vị 3D trên mỗi pixel
+    const dist = H * upp / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    camera.aspect = W / H;
+    camera.position.set(-(left + aw / 2 - W / 2) * upp, (yMin + yMax) / 2 + (top + ah / 2 - H / 2) * upp, dist);
+    camera.updateProjectionMatrix();
+  }
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let rx = .08, ry = 0, spin = 0;
+  return {
+    resize,
+    hitHeart(x, y) {
+      ndc.set(x / W * 2 - 1, -(y / H) * 2 + 1);
+      scene.updateMatrixWorld();
+      ray.setFromCamera(ndc, camera);
+      return ray.intersectObject(heart).length > 0;
+    },
+    drag(dx, dy) {
+      ry += dx * .009;
+      rx = Math.max(-.6, Math.min(.7, rx + dy * .006));
+    },
+    frame(t, dt) {
+      spin += dt * .25;
+      bouquetGroup.rotation.set(rx, ry + spin, 0);
+      butterfly.position.set(-2.85 + Math.sin(t * .7) * .15, .5 + Math.sin(t * 1.3) * .2, 1.4);
+      wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (.2 + .9 * Math.abs(Math.sin(t * 5))));
+      const beat = Math.pow(Math.max(0, Math.sin(t * 4)), 3);
+      heart.scale.setScalar(.82 * (1 + beat * .1));
+      heart.rotation.y = Math.sin(t * .6) * .6;
+      seeds.forEach((q, i) => {
+        const k = (q.o + t * q.sp) % 1, a = q.a + t * .3;
+        hp[i * 3] = Math.cos(a) * q.r;
+        hp[i * 3 + 1] = HY - 1.6 + k * 3.4;
+        hp[i * 3 + 2] = Math.sin(a) * q.r * .6;
+      });
+      hgeo.attributes.position.needsUpdate = true;
+      renderer.render(scene, camera);
+    }
+  };
+}
+
+/* ---------- Tương tác ---------- */
+let drag = null;
+addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button > 0) return;
+  drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
+});
+addEventListener('pointermove', e => {
+  if (!drag || !e.isPrimary) return;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) drag.moved = true;
+  if (drag.moved) scene3d?.drag(e.clientX - drag.x, e.clientY - drag.y);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+addEventListener('pointerup', e => {
+  if (!drag || !e.isPrimary) return;
+  if (!drag.moved) {
+    pop();
+    if (scene3d?.hitHeart(e.clientX, e.clientY)) firework(e.clientX, e.clientY);
+    else smallHeart(e.clientX, e.clientY);
+  }
+  drag = null;
+});
+addEventListener('pointercancel', () => drag = null);
+
+/* ---------- Vòng lặp & kích thước ---------- */
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(devicePixelRatio, 2);
+  for (const c of [bg, fx]) {
+    c.width = W * dpr; c.height = H * dpr;
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  scene3d?.resize();
+}
+addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 250));
+document.fonts?.ready.then(resize);
+resize();
+
+let last = performance.now();
+requestAnimationFrame(function loop(now) {
+  const dt = Math.min((now - last) / 1000, .05), t = now / 1000;
+  last = now;
+  drawBackground(t, dt);
+  scene3d?.frame(t, dt);
+  drawFx(t, dt);
+  requestAnimationFrame(loop);
+});
+init3D();
+</script>
+</body>
+</html>
