@@ -22,40 +22,260 @@
 html{background:#1a0508}
 body{height:100vh;height:100dvh;overflow:hidden;touch-action:none;
   background:radial-gradient(circle at 50% 30%,#3a0a1a 0%,#1a0508 70%);
-  font-family:'Dancing Script',cursive;font-weight:700;color:#fff0f5;
+  font-family:'Dancing Script','Segoe Script','Brush Script MT',cursive;font-weight:700;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;color:#fff0f5;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #bg{z-index:1}
 #gl{z-index:2}
 #fx{z-index:4;pointer-events:none}
-header{position:fixed;z-index:3;left:0;right:0;top:0;text-align:center;pointer-events:none;
-  padding:calc(env(safe-area-inset-top) + clamp(14px,3.5dvh,36px)) 20px 0}
-h1{font-family:'Pacifico',cursive;font-weight:400;font-size:clamp(2.5rem,min(11vw,10dvh),5.2rem);line-height:1.45;
-  background:linear-gradient(90deg,#ff6ec4,#ff3366,#ffd36e);-webkit-background-clip:text;background-clip:text;
-  color:transparent;-webkit-text-fill-color:transparent;display:inline-block;padding:0 .3em .35em;margin-bottom:-.3em;
-  filter:drop-shadow(0 0 16px rgba(255,51,102,.45));animation:rise 1.2s ease-out both}
-.sub{font-size:clamp(1.2rem,min(5.6vw,4dvh),2.1rem);color:#ffb3c1;text-shadow:0 2px 10px #1a0508;animation:rise 1.2s .4s ease-out both}
-.wish{font-size:clamp(1.05rem,min(4.8vw,3.2dvh),1.6rem);line-height:1.55;max-width:30em;margin:.5em auto 0;
-  text-wrap:balance;text-shadow:0 0 8px #1a0508,0 0 4px #1a0508;animation:fade 3.5s 1.3s ease-in both}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}}
-@keyframes fade{from{opacity:0}}
-/* điện thoại xoay ngang: chữ bên trái, bó hoa bên phải */
-@media (orientation:landscape) and (max-height:560px){
-  header{right:auto;width:48%;top:50%;transform:translateY(-50%);padding:0 16px}
-}
-#hint{position:fixed;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);text-align:center;
+  /* ---------- Typography ---------- */
+  .hero {
+    position: fixed;
+    z-index: 10;
+    top: calc(env(safe-area-inset-top, 0px) + clamp(18px, 3.2vh, 30px));
+    left: 50%;
+    width: min(92vw, 680px);
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .eyebrow {
+    display: none;
+    align-items: center;
+    gap: 13px;
+    margin: 0 0 14px;
+    color: rgba(255, 214, 224, 0.68);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    animation: fadeUp 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+  }
+
+  .eyebrow-line {
+    display: block;
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 143, 170, 0), rgba(255, 160, 185, 0.75));
+  }
+
+  .eyebrow-line:last-child {
+    transform: scaleX(-1);
+  }
+
+  .hero h1 {
+    margin: 0 0 -0.1em;
+    padding: 0 0.18em 0.24em;
+    color: transparent;
+    font-family: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
+    font-size: clamp(2.85rem, 14.5vw, 5.2rem);
+    font-weight: 700;
+    line-height: 0.92;
+    letter-spacing: -0.012em;
+    background-image: linear-gradient(90deg, #ff6ec4, #ff3366, #ffd36e);
+    background-size: 220% 100%;
+    background-position: 0% 50%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 10px 26px rgba(255, 51, 102, 0.22));
+    animation:
+      titleIn 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both,
+      titleFlow 7.5s ease-in-out 1.4s infinite;
+    will-change: transform, opacity, background-position;
+  }
+
+  .subtitle {
+    margin: 0.15em 0 0.9em;
+    color: #ffe6ec;
+    font-family: "Pacifico", "Segoe Script", cursive;
+    font-size: clamp(0.84rem, 3.75vw, 1.05rem);
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: 0;
+    text-shadow: 0 2px 18px rgba(255, 79, 128, 0.28);
+    animation: fadeUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.55s both;
+  }
+
+  .wish {
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 12px 15px;
+    color: #ffe9ee;
+    font-family: "Dancing Script", "Segoe Script", "Brush Script MT", cursive;
+    font-size: clamp(0.9rem, 3.8vw, 1.06rem);
+    font-weight: 400;
+    line-height: 1.64;
+    letter-spacing: 0.003em;
+    text-wrap: balance;
+    background: linear-gradient(135deg, rgba(255, 98, 138, 0.13) 0%, rgba(255, 240, 245, 0.045) 100%);
+    border: 1px solid rgba(255, 179, 193, 0.19);
+    border-radius: 20px;
+    box-shadow:
+      0 16px 50px rgba(10, 1, 3, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    animation: wishIn 1.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.95s both;
+  }
+
+  .hint {
+    position: fixed;
+    z-index: 12;
+    left: calc(env(safe-area-inset-left, 0px) + 20px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 112px);
+    margin: 0;
+    color: rgba(255, 230, 236, 0.6);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0.055em;
+    pointer-events: none;
+    opacity: 0;
+    animation: hintIn 1.2s ease 1.9s both;
+  }
+
+  .hint::before {
+    content: "";
+    display: block;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 1px;
+    background: rgba(255, 168, 190, 0.55);
+  }
+
+  .hint span {
+    color: rgba(255, 137, 169, 0.75);
+  }
+
+  /* ---------- Split layout for desktop / landscape ---------- */
+  @media (min-width: 640px) and (min-aspect-ratio: 6/5) {
+    .hero {
+      top: 50%;
+      left: calc(env(safe-area-inset-left, 0px) + clamp(24px, 5vw, 84px));
+      width: min(46vw, 780px);
+      text-align: left;
+      transform: translateY(-50%);
+    }
+
+    .eyebrow {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: clamp(6px, 1.4vh, 16px);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.6rem, min(7vw, 15vh), 7.3rem);
+    }
+
+    .subtitle {
+      margin: 0.14em 0 0.85em;
+      font-size: clamp(0.92rem, 1.44vw, 1.5rem);
+      line-height: 1.45;
+    }
+
+    .wish {
+      max-width: 34rem;
+      margin: 0;
+      padding: clamp(11px, 1.8vh, 17px) clamp(15px, 1.8vw, 24px);
+      font-size: clamp(0.86rem, 1.12vw, 1.16rem);
+      line-height: 1.65;
+      border-radius: 22px;
+      text-wrap: pretty;
+    }
+  }
+
+  @keyframes titleIn {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes titleFlow {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes wishIn {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes hintIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eyebrow, .hero h1, .subtitle, .wish { opacity: 1 !important; transform: none !important; animation: none !important; }
+    .hero h1 { background-size: 100% 100% !important; background-position: 50% 50% !important; }
+    .hint { opacity: 0.62; animation: none !important; }
+  }
+  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    .hero h1 {
+      color: #ff5c8a;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+#hint{position:fixed;z-index:12;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 52px);text-align:center;
   font-size:1.1rem;color:#ffb3c1;text-shadow:0 0 6px #1a0508;pointer-events:none}
-@media (prefers-reduced-motion:reduce){h1,.sub,.wish{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
 <canvas id="gl"></canvas>
-<header>
-  <h1>Happy Birthday</h1>
-  <p class="sub">💖 Gửi đến Linh - Đinh Hà Linh 💖</p>
-  <p class="wish">Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày, chúc Linh sẽ luôn tìm thấy được nhiều niềm vui trong cuộc sống</p>
-</header>
+<main class="hero">
+    <p class="eyebrow">
+      <span class="eyebrow-line"></span>
+      <span>Gửi trao yêu thương</span>
+      <span class="eyebrow-line"></span>
+    </p>
+    <h1>Happy Birthday</h1>
+    <p class="subtitle">💖 Gửi đến Linh - Đinh Hà Linh 💖</p>
+    <p class="wish">Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày, chúc Linh sẽ luôn tìm thấy được nhiều niềm vui trong cuộc sống</p>
+  </main>
+
+  <p class="hint" aria-hidden="true">Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa</p>
 <canvas id="fx"></canvas>
 <p id="hint" hidden>Chạm vào màn hình để nghe nhạc 🎵</p>
 
@@ -434,7 +654,7 @@ function build(THREE, renderer) {
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(W, H, false);
-    const box = $('header').getBoundingClientRect();
+    const box = $('.hero').getBoundingClientRect();
     const side = box.right < W * .7;            // bố cục ngang
     const left = side ? box.right : 0, top = side ? 8 : Math.min(box.bottom, H * .55);
     const aw = W - left, ah = H - top - 12;
