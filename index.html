@@ -2,10 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Happy Birthday Linh 💖</title>
+<meta name="description" content="Chúc Đinh Hà Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày.">
+<!-- Khi đưa lên hosting, đổi og:image và og:url thành URL tuyệt đối, ví dụ https://ten-mien-cua-ban/assets/preview.jpg -->
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta property="og:title" content="Happy Birthday Linh 💖" />
-<meta property="og:description" content="Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày..." />
+<meta property="og:description" content="Chúc Linh tuổi mới luôn xinh đẹp, rạng rỡ, và mỗi ngày đều có một niềm vui nhỏ để mỉm cười." />
 <meta property="og:image" content="assets/preview.jpg" />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -257,8 +261,6 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
       -webkit-text-fill-color: currentColor;
     }
   }
-#hint{position:fixed;z-index:12;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 52px);text-align:center;
-  font-size:1.1rem;color:#ffb3c1;text-shadow:0 0 6px #1a0508;pointer-events:none}
 </style>
 </head>
 <body>
@@ -271,13 +273,12 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
       <span class="eyebrow-line"></span>
     </p>
     <h1>Happy Birthday</h1>
-    <p class="subtitle">💖 Gửi đến Linh - Đinh Hà Linh 💖</p>
-    <p class="wish">Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày, chúc Linh sẽ luôn tìm thấy được nhiều niềm vui trong cuộc sống</p>
+    <p class="subtitle">💖 Gửi đến Đinh Hà Linh 💖</p>
+    <p class="wish">Chúc Linh tuổi mới luôn xinh đẹp, rạng rỡ, và mỗi ngày đều có một niềm vui nhỏ để mỉm cười.</p>
   </main>
 
-  <p class="hint" aria-hidden="true">Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa</p>
+  <p class="hint" id="hint">Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa</p>
 <canvas id="fx"></canvas>
-<p id="hint" hidden>Chạm vào màn hình để nghe nhạc 🎵</p>
 
 <script type="module">
 const $ = s => document.querySelector(s);
@@ -311,24 +312,33 @@ function pop() {
 const VOLUME = .8;                     // âm lượng 0 → 1 (iPhone bỏ qua số này; file nhạc đã được giảm sẵn)
 const music = new Audio('assets/music.mp3'), hint = $('#hint');
 music.loop = true; music.preload = 'auto';
+const HINT_DEFAULT = 'Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa';
+function setHint(html) { hint.innerHTML = html; }
+// Nhạc lỗi (sai đường dẫn, file hỏng...) thì báo rõ, không im lặng ẩn gợi ý đi
+music.addEventListener('error', () => setHint('Nhạc chưa tải được <span>·</span> Kéo xoay bó hoa'));
 let fading;
 function playMusic() {
   if (!music.paused) return;
   music.volume = 0;
   music.play().then(() => {
-    hint.hidden = true;
+    setHint(HINT_DEFAULT);
     clearInterval(fading);             // to dần trong 3 giây cho khỏi giật mình
     fading = setInterval(() => {
       music.volume = Math.min(VOLUME, music.volume + VOLUME / 30);
       if (music.volume >= VOLUME) clearInterval(fading);
     }, 100);
   }).catch(e => {
-    if (e.name === 'NotAllowedError') hint.hidden = false;
-    else { hint.hidden = true; console.warn('Không phát được assets/music.mp3', e); }
+    if (e.name === 'NotAllowedError') setHint('Chạm để nghe nhạc 🎵 <span>·</span> Kéo xoay bó hoa');
+    else { setHint('Nhạc chưa tải được <span>·</span> Kéo xoay bó hoa'); console.warn('Không phát được assets/music.mp3', e); }
   });
 }
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, playMusic);
-document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : playMusic());
+// Ẩn tab thì tạm dừng; quay lại chỉ phát tiếp khi trước đó nhạc đang phát
+let wasPlaying = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { wasPlaying = !music.paused; music.pause(); }
+  else if (wasPlaying) playMusic();
+});
 playMusic();
 
 /* ---------- Canvas 2D: hoa rơi, bướm, tim nhỏ, pháo hoa ---------- */
