@@ -2,14 +2,10 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Happy Birthday Linh 💖</title>
-<meta name="description" content="Chúc Đinh Hà Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày.">
-<!-- Khi đưa lên hosting, đổi og:image và og:url thành URL tuyệt đối, ví dụ https://ten-mien-cua-ban/assets/preview.jpg -->
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
 <meta property="og:title" content="Happy Birthday Linh 💖" />
-<meta property="og:description" content="Chúc Linh tuổi mới luôn xinh đẹp, rạng rỡ, và mỗi ngày đều có một niềm vui nhỏ để mỉm cười." />
+<meta property="og:description" content="Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày..." />
 <meta property="og:image" content="assets/preview.jpg" />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -261,6 +257,8 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
       -webkit-text-fill-color: currentColor;
     }
   }
+#hint{position:fixed;z-index:12;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 52px);text-align:center;
+  font-size:1.1rem;color:#ffb3c1;text-shadow:0 0 6px #1a0508;pointer-events:none}
 </style>
 </head>
 <body>
@@ -273,12 +271,13 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
       <span class="eyebrow-line"></span>
     </p>
     <h1>Happy Birthday</h1>
-    <p class="subtitle">💖 Gửi đến Đinh Hà Linh 💖</p>
-    <p class="wish">Chúc Linh tuổi mới luôn xinh đẹp, rạng rỡ, và mỗi ngày đều có một niềm vui nhỏ để mỉm cười.</p>
+    <p class="subtitle">💖 Gửi đến Linh - Đinh Hà Linh 💖</p>
+    <p class="wish">Chúc Linh tuổi mới thật xinh, thật đẹp hơn mỗi ngày, chúc Linh sẽ luôn tìm thấy được nhiều niềm vui trong cuộc sống</p>
   </main>
 
-  <p class="hint" id="hint">Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa</p>
+  <p class="hint" aria-hidden="true">Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa</p>
 <canvas id="fx"></canvas>
+<p id="hint" hidden>Chạm vào màn hình để nghe nhạc 🎵</p>
 
 <script type="module">
 const $ = s => document.querySelector(s);
@@ -312,33 +311,24 @@ function pop() {
 const VOLUME = .8;                     // âm lượng 0 → 1 (iPhone bỏ qua số này; file nhạc đã được giảm sẵn)
 const music = new Audio('assets/music.mp3'), hint = $('#hint');
 music.loop = true; music.preload = 'auto';
-const HINT_DEFAULT = 'Chạm gửi yêu thương <span>·</span> Kéo xoay bó hoa';
-function setHint(html) { hint.innerHTML = html; }
-// Nhạc lỗi (sai đường dẫn, file hỏng...) thì báo rõ, không im lặng ẩn gợi ý đi
-music.addEventListener('error', () => setHint('Nhạc chưa tải được <span>·</span> Kéo xoay bó hoa'));
 let fading;
 function playMusic() {
   if (!music.paused) return;
   music.volume = 0;
   music.play().then(() => {
-    setHint(HINT_DEFAULT);
+    hint.hidden = true;
     clearInterval(fading);             // to dần trong 3 giây cho khỏi giật mình
     fading = setInterval(() => {
       music.volume = Math.min(VOLUME, music.volume + VOLUME / 30);
       if (music.volume >= VOLUME) clearInterval(fading);
     }, 100);
   }).catch(e => {
-    if (e.name === 'NotAllowedError') setHint('Chạm để nghe nhạc 🎵 <span>·</span> Kéo xoay bó hoa');
-    else { setHint('Nhạc chưa tải được <span>·</span> Kéo xoay bó hoa'); console.warn('Không phát được assets/music.mp3', e); }
+    if (e.name === 'NotAllowedError') hint.hidden = false;
+    else { hint.hidden = true; console.warn('Không phát được assets/music.mp3', e); }
   });
 }
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, playMusic);
-// Ẩn tab thì tạm dừng; quay lại chỉ phát tiếp khi trước đó nhạc đang phát
-let wasPlaying = false;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { wasPlaying = !music.paused; music.pause(); }
-  else if (wasPlaying) playMusic();
-});
+document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : playMusic());
 playMusic();
 
 /* ---------- Canvas 2D: hoa rơi, bướm, tim nhỏ, pháo hoa ---------- */
@@ -484,8 +474,31 @@ function build(THREE, renderer) {
   /* Bó hoa: hoa hồng + hoa ly, giấy gói hồng, nơ trắng */
   const total = mobile ? 40000 : 120000;
   const pos = [], col = [], tmp = new THREE.Color();
+  const aStart = [], aCtrlA = [], aCtrlB = [], aFlow = [], aTiming = [];
+  const STREAMS = 7, streamSpan = 2.45;
   const add = (p, hex, shade = 1) => {
     pos.push(p.x, p.y, p.z); tmp.set(hex).multiplyScalar(shade); col.push(tmp.r, tmp.g, tmp.b);
+
+    // Mỗi hạt thuộc một dòng: sinh dưới mép dưới, bay cong lên rồi khóa vào vị trí hoa.
+    const height = Math.max(0, Math.min(1, (p.y + 3.65) / 6.55));
+    const lane = Math.floor(rand(0, STREAMS)) / (STREAMS - 1) * 2 - 1;
+    const laneX = lane * streamSpan + Math.sin(lane * 5.1) * .22;
+    const sx = laneX + rand(-.22, .22);
+    const sy = -4.28 - rand(0, .7);
+    const sz = Math.sin(lane * 2.3) * .55 + rand(-.28, .28);
+    aStart.push(sx, sy, sz);
+    aCtrlA.push(
+      laneX + Math.sin(lane * 2.6) * .45 + rand(-.25, .25),
+      sy + rand(1.45, 2.25),
+      sz + Math.cos(lane * 2.1) * .5 + rand(-.18, .18)
+    );
+    aCtrlB.push(
+      laneX * .25 + p.x * .55 + rand(-.18, .18),
+      p.y - Math.max(.35, (p.y - sy) * .34),
+      p.z * .45 + rand(-.2, .2)
+    );
+    aFlow.push(Math.sin(lane * 1.9 + .6) + rand(-.2, .2), rand(.13, .27), rand(1.15, 1.85));
+    aTiming.push(height, rand(1.08, 1.48), rand(.85, 1.18));
   };
   const up = V(0, 1, 0), C = V(0, .15, 0);
 
@@ -602,10 +615,89 @@ function build(THREE, renderer) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  // điểm đặc (không cộng sáng) để màu hoa và giấy gói rõ như thật
-  const disc = sprite(g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); });
-  const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    size: mobile ? .17 : .11, map: disc, vertexColors: true, alphaTest: .5, sizeAttenuation: true }));
+  geo.setAttribute('aColor', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aStart', new THREE.Float32BufferAttribute(aStart, 3));
+  geo.setAttribute('aCtrlA', new THREE.Float32BufferAttribute(aCtrlA, 3));
+  geo.setAttribute('aCtrlB', new THREE.Float32BufferAttribute(aCtrlB, 3));
+  geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(aFlow, 3));
+  geo.setAttribute('aTiming', new THREE.Float32BufferAttribute(aTiming, 3));
+  const introUniforms = {
+    uTime: { value: 0 },
+    uMap: { value: dot },
+    uSize: { value: 0 },
+    uScale: { value: 0 },
+  };
+  const points = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: introUniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uSize;
+      uniform float uScale;
+      attribute vec3 aColor;
+      attribute vec3 aStart;
+      attribute vec3 aCtrlA;
+      attribute vec3 aCtrlB;
+      attribute vec3 aFlow;
+      attribute vec3 aTiming;
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      const float PI = 3.14159265;
+
+      void main() {
+        // Thứ tự khóa tăng dần: chân/giấy gói -> thân -> hoa phía trên.
+        float sequence = pow(clamp(aTiming.x, 0.0, 1.0), 1.04);
+        float seed = fract(aFlow.x * 4.73 + aFlow.z * 7.19 + position.y * 3.17 + position.x * 1.91);
+        float lockAt = mix(1.55, 5.05, sequence) + (seed - .5) * .10;
+        float flight = clamp(aTiming.y * mix(1.0, .94, sequence), 1.05, 1.50);
+        float launchAt = lockAt - flight;
+        float raw = clamp((uTime - launchAt) / flight, 0.0, 1.0);
+        float p = raw * raw * raw * (raw * (raw * 6.0 - 15.0) + 10.0);
+        float inv = 1.0 - p;
+
+        // Bezier mềm từ mép dưới lên, chậm dần rồi khóa đúng vị trí.
+        vec3 streamPos =
+          aStart * (inv * inv * inv) +
+          aCtrlA * (3.0 * inv * inv * p) +
+          aCtrlB * (3.0 * inv * p * p) +
+          position * (p * p * p);
+
+        float travel = pow(max(sin(p * PI), 0.0), .72);
+        float phase = aFlow.x + p * aFlow.z * 6.2831853;
+        streamPos.x += (sin(phase) * aFlow.y + sin(phase * .47 + 1.8) * .09) * travel;
+        streamPos.z += (cos(phase * .85 + .6) * aFlow.y * .62 + sin(phase * .43) * .07) * travel;
+        streamPos.y += (sin(phase * 1.27 + 1.1) * aFlow.y * .28 + sin(phase * .61) * .07) * travel;
+
+        vec4 mvPosition = modelViewMatrix * vec4(streamPos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        float arriving = smoothstep(.70, 1.0, raw);
+        float sparkle = mix(1.28, 1.0, arriving);
+        gl_PointSize = clamp(uSize * aTiming.z * sparkle * (uScale / max(.1, -mvPosition.z)), 1.0, 40.0);
+
+        vec3 flying = min(aColor * 1.28 + vec3(.06, .025, .045), vec3(1.0));
+        vColor = mix(flying, aColor, arriving);
+        vAlpha = smoothstep(0.0, .05, raw) * mix(.86, 1.0, arriving);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      void main() {
+        vec4 texel = texture2D(uMap, gl_PointCoord);
+        float alpha = texel.a * vAlpha;
+        if (alpha < .045) discard;
+        gl_FragColor = vec4(vColor * texel.rgb, alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    blending: THREE.NormalBlending,
+    depthWrite: true,
+    depthTest: true,
+  }));
   const bouquetGroup = new THREE.Group();
   bouquetGroup.add(points);
   scene.add(bouquetGroup);
@@ -678,6 +770,7 @@ function build(THREE, renderer) {
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let rx = .08, ry = 0, spin = 0;
+  let intro = 0;
   return {
     resize,
     hitHeart(x, y) {
@@ -691,6 +784,11 @@ function build(THREE, renderer) {
       rx = Math.max(-.6, Math.min(.7, rx + dy * .006));
     },
     frame(t, dt) {
+      intro = Math.min(intro + dt, 8);
+      const pixelRatio = Math.min(devicePixelRatio, 2);
+      introUniforms.uTime.value = intro;
+      introUniforms.uSize.value = (mobile ? .17 : .11) * pixelRatio;
+      introUniforms.uScale.value = H * pixelRatio * .5;
       spin += dt * .25;
       bouquetGroup.rotation.set(rx, ry + spin, 0);
       butterfly.position.set(-2.85 + Math.sin(t * .7) * .15, .5 + Math.sin(t * 1.3) * .2, 1.4);
